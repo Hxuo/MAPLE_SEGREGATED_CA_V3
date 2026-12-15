@@ -1,0 +1,158 @@
+MAPLE_SEGREGATED_CA_V3 - MODULAR PRODUCTION CODE SKELETON CREATION
+==============================================================================
+Windows Command Prompt (CMD) commands | Creates missing files only
+
+PURPOSE
+  Recreate the exact 33-file architecture of the current MAPLE modular
+  production release. Retain all 7 FMC adapters, 7 shared core modules,
+  runtime files, build tools, PDF.js assets, and one README.md.
+  No tests, fixtures, QA folders, historical reports or adapter templates.
+
+IMPORTANT
+  These commands create EMPTY placeholders only, not a working application.
+  Populate the placeholders using the genuine V3 production release.
+  Do not reuse V1/V2 code: V3 includes FER, Basis, Estimate and conditional exports.
+  Replace the empty JPG/PNG files with the original binary images; do not
+  paste text into them. Use genuine PDF.js JavaScript and preserve licenses.
+  Existing files are not overwritten by the skeleton creation commands.
+  Use a new workspace; if a command fails, stop before the next step.
+  Run the following commands in Windows CMD, not PowerShell.
+
+STEP 1 - Open CMD and navigate to your workspace:
+  cd /d "%USERPROFILE%\Documents"
+
+STEP 2 - Create and enter the MAPLE project folder:
+  if not exist "MAPLE_SEGREGATED_CA_V3" mkdir "MAPLE_SEGREGATED_CA_V3"
+  cd /d "MAPLE_SEGREGATED_CA_V3"
+
+STEP 3 - Create missing folders:
+  if not exist "Admin File\" mkdir "Admin File"
+  if not exist "Admin File\Assets\" mkdir "Admin File\Assets"
+  if not exist "Admin File\css\" mkdir "Admin File\css"
+  if not exist "Admin File\dev-tools\" mkdir "Admin File\dev-tools"
+  if not exist "Admin File\js\" mkdir "Admin File\js"
+  if not exist "Admin File\vendor\" mkdir "Admin File\vendor"
+  if not exist "Admin File\Assets\Icons\" mkdir "Admin File\Assets\Icons"
+  if not exist "Admin File\js\core\" mkdir "Admin File\js\core"
+  if not exist "Admin File\js\fmc\" mkdir "Admin File\js\fmc"
+  if not exist "Admin File\vendor\pdfjs\" mkdir "Admin File\vendor\pdfjs"
+
+STEP 4 - Create all missing production/source file placeholders:
+  if not exist "Admin File\Assets\Icons\LSEG.jpg" type nul > "Admin File\Assets\Icons\LSEG.jpg"
+  if not exist "Admin File\Assets\Icons\sales-report.png" type nul > "Admin File\Assets\Icons\sales-report.png"
+  if not exist "Admin File\README.md" type nul > "Admin File\README.md"
+  if not exist "Admin File\css\style.css" type nul > "Admin File\css\style.css"
+  if not exist "Admin File\dev-tools\build.cjs" type nul > "Admin File\dev-tools\build.cjs"
+  if not exist "Admin File\dev-tools\fmc-manifest.json" type nul > "Admin File\dev-tools\fmc-manifest.json"
+  if not exist "Admin File\js\app.js" type nul > "Admin File\js\app.js"
+  if not exist "Admin File\js\core\document-indexer.js" type nul > "Admin File\js\core\document-indexer.js"
+  if not exist "Admin File\js\core\evidence-engine.js" type nul > "Admin File\js\core\evidence-engine.js"
+  if not exist "Admin File\js\core\extraction-engine.js" type nul > "Admin File\js\core\extraction-engine.js"
+  if not exist "Admin File\js\core\fmc-registry.js" type nul > "Admin File\js\core\fmc-registry.js"
+  if not exist "Admin File\js\core\fund-segmenter.js" type nul > "Admin File\js\core\fund-segmenter.js"
+  if not exist "Admin File\js\core\locator-compat.js" type nul > "Admin File\js\core\locator-compat.js"
+  if not exist "Admin File\js\core\shared-utils.js" type nul > "Admin File\js\core\shared-utils.js"
+  if not exist "Admin File\js\engine.js" type nul > "Admin File\js\engine.js"
+  if not exist "Admin File\js\evidence-locator.js" type nul > "Admin File\js\evidence-locator.js"
+  if not exist "Admin File\js\evidence-viewer.js" type nul > "Admin File\js\evidence-viewer.js"
+  if not exist "Admin File\js\excel-export.js" type nul > "Admin File\js\excel-export.js"
+  if not exist "Admin File\js\filter-excel.js" type nul > "Admin File\js\filter-excel.js"
+  if not exist "Admin File\js\filtering.js" type nul > "Admin File\js\filtering.js"
+  if not exist "Admin File\js\fmc\bmo.js" type nul > "Admin File\js\fmc\bmo.js"
+  if not exist "Admin File\js\fmc\canada_life.js" type nul > "Admin File\js\fmc\canada_life.js"
+  if not exist "Admin File\js\fmc\ci.js" type nul > "Admin File\js\fmc\ci.js"
+  if not exist "Admin File\js\fmc\empire_life.js" type nul > "Admin File\js\fmc\empire_life.js"
+  if not exist "Admin File\js\fmc\industrial_alliance.js" type nul > "Admin File\js\fmc\industrial_alliance.js"
+  if not exist "Admin File\js\fmc\ivari.js" type nul > "Admin File\js\fmc\ivari.js"
+  if not exist "Admin File\js\fmc\sun_life.js" type nul > "Admin File\js\fmc\sun_life.js"
+  if not exist "Admin File\js\lcore-export.js" type nul > "Admin File\js\lcore-export.js"
+  if not exist "Admin File\js\pdf-reader.js" type nul > "Admin File\js\pdf-reader.js"
+  if not exist "Admin File\js\storage.js" type nul > "Admin File\js\storage.js"
+  if not exist "Admin File\vendor\pdfjs\pdf.min.js" type nul > "Admin File\vendor\pdfjs\pdf.min.js"
+  if not exist "Admin File\vendor\pdfjs\pdf.worker.min.js" type nul > "Admin File\vendor\pdfjs\pdf.worker.min.js"
+  if not exist "index.html" type nul > "index.html"
+
+STEP 5 - Verify the folder tree:
+  tree /F
+
+EXPECTED COUNTS
+  Project root entries: Admin File and index.html
+  FMC adapter placeholders: 7
+  Shared core module placeholders: 7
+  Runtime application JS (including generated files): 10
+  Build/manifest placeholders: 2
+  PDF.js runtime placeholders: 2
+  Image placeholders: 2
+  CSS, HTML and README: 3
+  Total file placeholders: 33
+  No tests, adapter templates, sample PDFs or historical docs.
+
+STEP 6 - Populate and build the application:
+  1. Paste original code into index.html, CSS, application JS,
+     all 7 core modules, all 7 FMC adapters, build.cjs and fmc-manifest.json.
+  2. Populate README.md, original icons and genuine PDF.js runtime files.
+  3. From the MAPLE project root, run the following command after all
+     source files and manifest have been populated (Node.js required):
+     node "Admin File\dev-tools\build.cjs"
+  4. The build generates Admin File\js\engine.js and
+     Admin File\js\evidence-locator.js. Do not edit generated bundles.
+     This build step intentionally overwrites those two generated files.
+     If Node.js is unavailable on the company laptop, copy both genuine
+     generated V3 files from the production archive instead of rebuilding.
+     Do not leave either generated file empty.
+  5. Open index.html in a supported browser. Node.js is not required
+     for normal browser operation.
+  6. Preserve original relative paths, manifest entries, and storage/History
+     identifiers. Back up existing records before changing application location.
+
+REGISTERED FMC ADAPTERS (manifest order):
+  Admin File\js\fmc\ci.js
+  Admin File\js\fmc\empire_life.js
+  Admin File\js\fmc\canada_life.js
+  Admin File\js\fmc\bmo.js
+  Admin File\js\fmc\ivari.js
+  Admin File\js\fmc\sun_life.js
+  Admin File\js\fmc\industrial_alliance.js
+
+EXPECTED FOLDER TREE:
+  MAPLE_SEGREGATED_CA_V3/
+    index.html
+    Admin File/
+      Assets/Icons/LSEG.jpg
+      Assets/Icons/sales-report.png
+      README.md
+      css/style.css
+      dev-tools/build.cjs
+      dev-tools/fmc-manifest.json
+      js/app.js
+      js/core/document-indexer.js
+      js/core/evidence-engine.js
+      js/core/extraction-engine.js
+      js/core/fmc-registry.js
+      js/core/fund-segmenter.js
+      js/core/locator-compat.js
+      js/core/shared-utils.js
+      js/engine.js
+      js/evidence-locator.js
+      js/evidence-viewer.js
+      js/excel-export.js
+      js/filter-excel.js
+      js/filtering.js
+      js/fmc/bmo.js
+      js/fmc/canada_life.js
+      js/fmc/ci.js
+      js/fmc/empire_life.js
+      js/fmc/industrial_alliance.js
+      js/fmc/ivari.js
+      js/fmc/sun_life.js
+      js/lcore-export.js
+      js/pdf-reader.js
+      js/storage.js
+      vendor/pdfjs/pdf.min.js
+      vendor/pdfjs/pdf.worker.min.js
+
+SOURCE BASELINE
+  MAPLE_SEGREGATED_CA_V3_Production.zip
+  All 33 file paths and 10 subfolder paths verified against the V3 archive.
+  This is a production skeleton only; no actual application code or PDFs.
+  CMD execution was not tested on Windows in this environment.

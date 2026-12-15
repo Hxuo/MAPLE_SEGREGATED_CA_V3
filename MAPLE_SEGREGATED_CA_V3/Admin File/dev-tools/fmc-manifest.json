@@ -1,0 +1,37 @@
+[
+  {
+    "key": "ci",
+    "file": "js/fmc/ci.js",
+    "name": "CI Guaranteed Investment Funds"
+  },
+  {
+    "key": "empire_life",
+    "file": "js/fmc/empire_life.js",
+    "name": "Empire Life Fund Facts"
+  },
+  {
+    "key": "canada_life",
+    "file": "js/fmc/canada_life.js",
+    "name": "Canada Life Segregated Funds Fund Facts"
+  },
+  {
+    "key": "bmo",
+    "file": "js/fmc/bmo.js",
+    "name": "BMO Life Assurance Company \u2014 Guaranteed Investment Funds"
+  },
+  {
+    "key": "ivari",
+    "file": "js/fmc/ivari.js",
+    "name": "ivari \u2014 AIC Segregated Funds"
+  },
+  {
+    "key": "sun_life",
+    "file": "js/fmc/sun_life.js",
+    "name": "Sun Life Assurance Company of Canada \u2014 SunWise Fund Facts"
+  },
+  {
+    "key": "industrial_alliance",
+    "file": "js/fmc/industrial_alliance.js",
+    "name": "Industrial Alliance Insurance and Financial Services Inc. \u2014 IA Clarington GIF"
+  }
+]
