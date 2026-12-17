@@ -1687,7 +1687,7 @@ function sunGifRoute(){
   }return -1;
  }
  function candidate(p){
-  return !!coverAnchor(p);
+  return !!(coverAnchor(p)||tabledCover(p));
  }
  function coverAnchor(p){
   const a=list(p),skip=printChrome(p),b=a.filter(i=>!skip.has(i));
@@ -1701,10 +1701,33 @@ function sunGifRoute(){
    if(sig>start+n&&!b.slice(start+n+1,sig).some(i=>clean(i)==='Quick facts'))return {a:b,i:start,label:start+n,sig};
   }return null;
  }
+ // Styled website print: issuer and document label occupy separate cover
+ // columns; the family and fund title share a horizontal band. Validate
+ // these structural anchors, not a filename, URL or a fund-name whitelist.
+ function tabledCover(p){
+  const skip=printChrome(p),a=list(p).filter(i=>!skip.has(i)),q=one(a.filter(i=>clean(i)==='Quick facts'));
+  const front=q?a.filter(i=>i.y>q.y):a;
+  const matches=[];
+  for(let start=0;start<Math.min(3,front.length);start++)for(let n=1;n<=5;n++){
+   const g=front.slice(start,start+n);if(join(g)!==issuer)continue;
+   if(!g.every((i,j)=>!j||(i.y<g[j-1].y&&Math.abs(i.x-g[0].x)<=Math.max(2,i.h*.35))))continue;
+   for(let m=1;m<=3;m++){
+    const label=front.slice(start+n,start+n+m);if(join(label)!=='FUND FACTS')continue;
+    if(!label.every(i=>i.x>=Math.max(...g.map(right))-2&&i.y>=g.at(-1).y-i.h&&i.y<=g[0].y+g[0].h))continue;
+    const at=start+n+m,d=front.findIndex((v,j)=>j>at+1&&j<at+12&&date(clean(v)));
+    if(d<0)continue;
+    const familyItem=front[at],title=front.slice(at+1,d),family=clean(familyItem),name=join(title),pub=front[d];
+    if(!family||!name.startsWith(family+' ')||familyItem.y>=g.at(-1).y||!title.length||
+     !title.every((i,j)=>i.x>=right(familyItem)-2&&(!j?Math.abs(i.y-familyItem.y)<=Math.max(i.h,familyItem.h)*.5:i.y<title[j-1].y))||
+     pub.y>=title.at(-1).y||pub.x<right(familyItem)-2)continue;
+    matches.push({family,name,publicationDate:date(clean(pub)),quick:q,tabled:true});
+   }
+  }return one(matches);
+ }
  function cover(section){
   // Geometry already removed print chrome; use the cover anchor on its
   // first page and allow Quick facts to start on a subsequent page.
-  const p=section[0],anchor=coverAnchor(p);if(!anchor)return null;
+  const p=section[0],anchor=coverAnchor(p);if(!anchor){const h=tabledCover(p),quick=one(section.flatMap(list).filter(v=>clean(v)==='Quick facts'));return h&&quick?{...h,quick}:null;}
   const {a,i,label,sig}=anchor,quick=one(section.flatMap(list).filter(v=>clean(v)==='Quick facts'));
   const d=a.findIndex((v,j)=>j>label+2&&j<sig&&date(clean(v)));
   if(d<0)return null;
@@ -1745,10 +1768,12 @@ function sunGifRoute(){
   // Summary cells are left aligned, headings centered. Use the gap between
   // preceding header and following header to bound the cell start, then require
   // the date/turnover cell to have the expected content and be unique.
-  const ds=one(s.filter(v=>v.x>=sb[2].right-8&&v.x<sb[4].left-10&&/^(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/i.test(clean(v))));
-  const dc=ds?s.filter(v=>v.sourcePage===ds.sourcePage&&Math.abs(v.x-ds.x)<2):[];
+  const center=i=>i.x+i.w/2, edge=(j)=>(sb[j].right+sb[j+1].left)/2,
+   inColumn=(v,j)=>center(v)>=(j?edge(j-1):-Infinity)&&center(v)<(j<sb.length-1?edge(j):Infinity);
+  const ds=one(s.filter(v=>(h.tabled?inColumn(v,3):v.x>=sb[2].right-8&&v.x<sb[4].left-10)&&/^(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/i.test(clean(v))));
+  const dc=ds?s.filter(v=>v.sourcePage===ds.sourcePage&&(h.tabled?inColumn(v,3):Math.abs(v.x-ds.x)<2)):[];
   const d=date(join(dc));if(!d||d>h.publicationDate)throw Error('financial reference date not verified');
-  const pc=s.filter(v=>v.x>=sb[5].right-8&&v.x<=sb[6].right+3);
+  const pc=s.filter(v=>h.tabled?inColumn(v,6):v.x>=sb[5].right-8&&v.x<=sb[6].right+3);
   const ptr=one(pc);if(!ptr||ptr.sourcePage!==ds.sourcePage||!(missing(clean(ptr))||/^\d+(?:\.\d+)?\s*%$/.test(clean(ptr))))throw Error('PTR column/cell not verified');
   // Each row consists of a nonempty, arbitrary published label, then four
   // same-baseline financial cells. Wrapped label lines surround that baseline.
@@ -1777,7 +1802,61 @@ function sunGifRoute(){
   if(!rows.size&&!invalid.size)throw Error('no Quick facts classes');
   return {date:d,ptr,rows,invalid};
  }
+ // Styled tables may be beside, rather than above, the trailing-commission
+ // section. Bound the left column geometrically and parse the actual headings.
+ function tabledOngoing(section){
+  const a=section.flatMap(list),v=one(a.filter(i=>clean(i)==='Ongoing fund expenses')),
+   trailing=one(a.filter(i=>clean(i)==='Trailing commission'));
+  if(!v||!trailing)throw Error('missing/ambiguous Ongoing fund expenses boundary');
+  const side=v.sourcePage===trailing.sourcePage&&Math.abs(v.y-trailing.y)<=Math.max(v.h,trailing.h)&&trailing.x>right(v);
+  let b;
+  if(side){
+   const end=one(a.filter(i=>clean(i)==='Other fees'&&i.y<v.y&&i.sourcePage>=v.sourcePage&&Math.abs(i.x-v.x)<v.h));
+   if(!end)throw Error('side-by-side expense boundary not verified');
+   b=a.filter(i=>i.y<v.y&&i.y>end.y&&i.x>=v.x-2&&right(i)<trailing.x-1);
+  }else{
+   const start=a.indexOf(v),end=a.indexOf(trailing);
+   if(end<=start||trailing.y>=v.y)throw Error('ongoing expense boundary not verified');
+   b=a.slice(start+1,end);
+  }
+  const head=headingStart(b,/^Guarantee series$/i);
+  if(head<0||!(/Trading Expense Ratio\s*\(TER\)/i.test(join(b.slice(0,head)))))throw Error('ongoing expense heading/definition not verified');
+  // MER is mandatory; TER and FER may each be present or absent. The complete
+  // header and its column geometry must agree; reject unexpected extra cells.
+  const base=[/^Guarantee series$/i,/^MER\s*\(%\)$/i],optional=[['TER',/^TER\s*\(%\)$/i],['FER',/^FER\s*\(%\)$/i]];
+  let patterns=base.slice(),keys=['MER'],hd=headers(b.slice(head),patterns);
+  if(!hd)throw Error('unsupported Ongoing fund expenses columns');
+  for(const [key,re] of optional){const next=headers(b.slice(head),[...patterns,re]);if(next){patterns.push(re);keys.push(key);hd=next;}}
+  const rows=new Map(),invalid=new Set(),center=i=>i.x+i.w/2,edges=hd.bounds.slice(0,-1).map((b,j)=>(b.right+hd.bounds[j+1].left)/2);
+  const inside=(i,j)=>center(i)>=(j?edges[j-1]:v.x-2)&&center(i)<(j<edges.length?edges[j]:hd.bounds.at(-1).right+4);
+  let rest=hd.rest.slice(),lastY=Infinity,lastPage=b[head].sourcePage;
+  while(rest.length){
+   if(rest[0].sourcePage!==lastPage&&headingStart(rest,patterns[0])===0){
+    const repeat=headers(rest,patterns);
+    if(!repeat||repeat.bounds.some((c,j)=>Math.abs(c.left-hd.bounds[j].left)>4||Math.abs(c.right-hd.bounds[j].right)>4))throw Error('ongoing continuation header mismatch');
+    lastPage=rest[0].sourcePage;rest=repeat.rest;if(!rest.length)break;
+   }
+   const k=rest.findIndex(i=>!inside(i,0));
+   if(k<1||rest.length<k+keys.length)throw Error('ongoing class/metric mapping incomplete');
+   const label=rest.slice(0,k),cells=rest.slice(k,k+keys.length),name=join(label),mer=cells[0];rest=rest.slice(k+keys.length);
+   if(rows.has(name)||invalid.has(name))throw Error('duplicate ongoing class '+name);
+   const valid=samePage([...label,...cells])&&label.every(i=>right(i)<=mer.x+1&&Math.abs(i.y-mer.y)<=Math.max(8,label.length*6))&&
+    cells.every((i,j)=>inside(i,j+1)&&near(i,mer)&&(!j||i.x>right(cells[j-1])))&&mer.y<lastY-3&&mer.y<hd.bounds[1].bottom;
+   lastY=mer.y;lastPage=mer.sourcePage;const value=numeric(clean(mer));
+   if(!valid||(value===null&&!missing(clean(mer)))){invalid.add(name);continue;}
+   const metrics=Object.fromEntries(keys.map((key,j)=>[key,cells[j]]));
+   rows.set(name,{mer,value,unavailable:value===null,ter:metrics.TER,fer:metrics.FER});
+  }
+  return {p:section.find(p=>p.page===v.sourcePage),rows,invalid};
+ }
  function ongoing(section,h){
+  // Existing plain MER-only route remains unchanged. A verified extended
+  // expense header can also occur in the plain print presentation.
+  const all=section.flatMap(list),startAt=all.findIndex(i=>clean(i)==='Ongoing fund expenses'),
+   endAt=all.findIndex((i,j)=>j>startAt&&clean(i)==='Trailing commission'),
+   headAt=startAt<0||endAt<0?-1:headingStart(all.slice(startAt+1,endAt),/^Guarantee series$/i),
+   extra=headAt>=0&&all.slice(startAt+1+headAt,startAt+1+headAt+12).some(i=>/^(?:TER|FER)\s*\(%\)$/i.test(clean(i)));
+  if(h.tabled||extra)return tabledOngoing(section);
   const candidates=section.flatMap(p=>list(p).filter(v=>clean(v)==='Ongoing fund expenses').map(v=>({p,v})));
   const c=one(candidates);if(!c)throw Error('missing/ambiguous Ongoing fund expenses');
   const {p,v}=c,a=section.flatMap(list),start=a.indexOf(v),end=a.findIndex((i,j)=>j>start&&clean(i)==='Trailing commission');
@@ -1845,11 +1924,18 @@ function sunGifRoute(){
      if(!before||!after||before.unavailable||after.unavailable||before.value!==after.value||seen.has(id)){
       f.secondaryCheck.mismatches++;warnings.push(`${h.name} / ${cls}: class/row or cross-page MER validation failed`);continue;}
      seen.add(id);f.secondaryCheck.validated++;
+     const originalPage=i=>section.find(p=>p.page===i?.sourcePage),
+      terHit=after.ter?tradingExpenseHit(originalPage(after.ter),after.ter.sourceItem,'sun-life-gif-ongoing-ter','class'):null,
+      ferHit=after.fer?fundExpenseHit(originalPage(after.fer),after.fer.sourceItem,'sun-life-gif-ongoing-fer','class'):null;
+     if(after.ter&&!terHit)warnings.push(`${h.name} / ${cls}: TER source cell/definition not verified`);
+     if(after.fer&&!ferHit)warnings.push(`${h.name} / ${cls}: FER source cell/definition not verified`);
      const ptr=missing(clean(q.ptr))?null:numeric(clean(q.ptr).replace(/\s*%$/,''));
      if(estimateMention)warnings.push(`${h.name} / ${cls}: estimate wording present; MER estimate scope unverified`);
-     results.push({row_id:id,fund_name:h.name,class_name:cls,report_date:q.date,year:+q.date.slice(0,4),MER:before.value,TER:null,PTR:ptr,
+     results.push({row_id:id,fund_name:h.name,class_name:cls,report_date:q.date,year:+q.date.slice(0,4),MER:before.value,TER:terHit?tradingExpenseValue(after.ter.sourceItem):null,PTR:ptr,
+      ...(after.fer&&!ferHit?{ferBlocked:true,ferFieldPresent:true}:{}),
       metricStatus:{MER:estimateMention?'unverified':'not estimated'},evidence:{MER:{...evidence(p,before.mer,'sun-life-gif-quick-facts-mer','class'),
-       crossCheck:evidence(o.p,after.mer,'sun-life-gif-ongoing-fund-expenses-mer','class')},TER:null,
+       crossCheck:evidence(o.p,after.mer,'sun-life-gif-ongoing-fund-expenses-mer','class')},TER:terHit,
+       ...(ferHit?{FER:ferHit}:{}),
        PTR:evidence(p,q.ptr,'sun-life-gif-quick-facts-portfolio-turnover','fund-level',ptr===null)},
       source_page:before.mer.sourcePage,ptr_scope:'fund-level',document_type:'Fund Facts',confidence:'source-column-and-cross-page-mer-validated',verified:false});
     }
